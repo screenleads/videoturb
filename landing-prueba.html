@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Landing de prueba — VSL real (ScreenLeads)</title>
+    <!-- "Speed code": precarga del player y preconexión al CDN de vídeo -->
+    <link rel="preload" as="script" href="slplayer.js">
+    <link rel="preconnect" href="https://vz-3011f52d-af8.b-cdn.net" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: #f7f7f9;
+            color: #1c1c22;
+            padding: 32px 16px 80px;
+        }
+        .container { max-width: 860px; margin: 0 auto; }
+        .pre-head {
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #e63946;
+            margin-bottom: 10px;
+        }
+        .note {
+            margin-top: 40px;
+            background: #fff;
+            border: 1px solid #e4e4ea;
+            border-radius: 12px;
+            padding: 18px 20px;
+            font-size: 14px;
+            color: #555;
+            line-height: 1.7;
+        }
+        .note b { color: #1c1c22; }
+        /* Bloque de oferta sincronizado con el vídeo */
+        .oferta {
+            margin-top: 28px;
+            background: #fff;
+            border: 2px solid #00b894;
+            border-radius: 14px;
+            padding: 26px;
+            text-align: center;
+        }
+        .oferta h2 { font-size: 22px; margin-bottom: 8px; }
+        .oferta p { color: #555; margin-bottom: 16px; }
+        .oferta .precio { font-size: 34px; font-weight: 900; color: #00b894; margin-bottom: 16px; }
+        .oferta a {
+            display: inline-block;
+            background: #e63946;
+            color: #fff;
+            font-weight: 800;
+            font-size: 17px;
+            padding: 14px 30px;
+            border-radius: 10px;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="pre-head">⚠️ Atención: no cierres esta página</div>
+
+    <!-- ============ EL PLAYER — EMBED DINÁMICO ============
+         Toda la configuración (CTA, headline, overlays, hooks…) vive en el
+         panel: http://localhost:3001/players/vnG9zT5VsPe0
+         Cambias algo allí, y esta landing lo sirve en ~60 s sin tocarla. -->
+    <div class="slp-player" data-config="http://localhost:3001/api/p/vnG9zT5VsPe0"></div>
+
+    <!-- ============ Bloque de oferta: se desvela en el segundo 60 ============ -->
+    <section id="oferta" class="oferta" style="display:none" data-slp-show="60" data-slp-vid="vnG9zT5VsPe0">
+        <h2>🎯 Oferta desbloqueada</h2>
+        <p>Este bloque estaba oculto y ha aparecido automáticamente al llegar al segundo 60 del vídeo.
+           Al recargar la página, seguirá visible (persistencia).</p>
+        <div class="precio">97 €</div>
+        <a href="#">COMPRAR AHORA</a>
+    </section>
+
+    <!-- ============ Chuleta de la prueba ============ -->
+    <div class="note">
+        <b>Qué comprobar en esta página:</b><br>
+        1. El vídeo arranca solo, mudo, con el overlay "haz clic para activar el sonido" (y la barra avanzando detrás).<br>
+        2. Primer clic → <b>reinicia desde 0 con sonido</b>.<br>
+        3. El CTA rojo aparece en el segundo <b>45</b>; el bloque de oferta verde, en el <b>60</b>.<br>
+        4. Mini-hooks arriba del vídeo en los segundos 10 y 30.<br>
+        5. Pausa después del segundo 45 → overlay de recuperación.<br>
+        6. Con 20 s vistos, saca el ratón por el borde superior → overlay de salida.<br>
+        7. Deja pasar 15-20 s con sonido, <b>recarga la página</b> → "Ya empezaste a ver este vídeo" y continúa donde ibas.<br>
+        8. Al terminar el vídeo → pantalla final con botón a la oferta.<br><br>
+        Para empezar de cero: abre la consola del navegador (F12) y ejecuta
+        <code>SLPlayer.get('.slp-player').reset()</code>, luego recarga.
+    </div>
+</div>
+
+<script src="slplayer.js" async></script>
+</body>
+</html>

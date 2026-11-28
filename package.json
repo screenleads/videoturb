@@ -1,0 +1,14 @@
+{
+  "name": "sleads-vsl-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Plataforma VSL: player embebible, gestión de vídeos/campañas, analytics y A/B testing",
+  "scripts": {
+    "db:push": "node scripts/db-push.mjs",
+    "demo": "npx -y serve -l 5500"
+  },
+  "devDependencies": {
+    "pg": "^8.13.1"
+  }
+}

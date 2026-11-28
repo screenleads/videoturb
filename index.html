@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SLeads VSL Player — demo, consola de eventos y generador de embeds">
+    <title>SLeads VSL Player — Demo &amp; Generador</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-dark: #0a0a0f;
+            --bg-card: #12121a;
+            --accent: #6c5ce7;
+            --accent-2: #00cec9;
+            --cta: #00b894;
+            --danger: #e17055;
+            --warning: #fdcb6e;
+            --text: #e8e8f0;
+            --text-dim: #8a8a9a;
+            --border: rgba(255,255,255,0.08);
+            --radius: 12px;
+            --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 24px 16px 60px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+
+        /* ---------- Header ---------- */
+        .header { text-align: center; margin-bottom: 28px; }
+        .header__logo {
+            font-size: 13px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase;
+            color: var(--accent); margin-bottom: 6px;
+        }
+        .header h1 { font-size: clamp(20px, 3.5vw, 30px); font-weight: 900; }
+        .header h1 span {
+            background: linear-gradient(135deg, #fff, var(--accent-2));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .header__sub { color: var(--text-dim); font-size: 14px; margin-top: 6px; }
+        .header__badge {
+            display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px;
+            background: rgba(108,92,231,.15); border: 1px solid rgba(108,92,231,.4);
+            color: #a99df5; font-size: 12px; font-weight: 700;
+        }
+
+        /* ---------- Layout principal ---------- */
+        .main-grid { display: grid; grid-template-columns: 1.25fr .75fr; gap: 20px; align-items: start; }
+        @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 18px;
+        }
+        .card h2 {
+            font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px;
+            color: var(--text-dim); margin-bottom: 14px;
+        }
+
+        /* ---------- Bloque sincronizado (demo data-slp-show) ---------- */
+        .offer-block {
+            margin-top: 16px; padding: 18px; border-radius: var(--radius);
+            background: linear-gradient(135deg, rgba(0,184,148,.14), rgba(0,206,201,.08));
+            border: 1px solid rgba(0,184,148,.45); text-align: center;
+        }
+        .offer-block strong { color: var(--cta); }
+        .offer-block p { color: var(--text-dim); font-size: 13px; margin-top: 6px; }
+
+        .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+        .btn {
+            font-family: var(--font); font-weight: 700; font-size: 13px; cursor: pointer;
+            border: 1px solid var(--border); border-radius: 8px; padding: 9px 14px;
+            background: rgba(255,255,255,.05); color: var(--text);
+            transition: background .15s ease, transform .15s ease;
+        }
+        .btn:hover { background: rgba(255,255,255,.12); transform: translateY(-1px); }
+        .btn--primary { background: var(--cta); border-color: var(--cta); color: #04120d; }
+        .btn--primary:hover { background: #00d2a0; }
+
+        /* ---------- Consola de eventos ---------- */
+        .console { max-height: 560px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+        .evt {
+            display: flex; align-items: baseline; gap: 8px; padding: 7px 10px;
+            background: rgba(255,255,255,.03); border: 1px solid var(--border);
+            border-radius: 8px; font-size: 12px;
+        }
+        .evt__name {
+            font-weight: 800; padding: 2px 8px; border-radius: 999px; font-size: 11px;
+            background: rgba(255,255,255,.08); white-space: nowrap;
+        }
+        .evt--conv .evt__name  { background: rgba(0,184,148,.2); color: #35e0b6; }
+        .evt--mile .evt__name  { background: rgba(108,92,231,.25); color: #a99df5; }
+        .evt--error .evt__name { background: rgba(225,112,85,.25); color: #ff9f8a; }
+        .evt--sep { justify-content: center; color: var(--text-dim); border-style: dashed; }
+        .evt__at { color: var(--warning); font-weight: 700; white-space: nowrap; }
+        .evt__detail { color: var(--text-dim); word-break: break-all; font-family: Consolas, monospace; font-size: 11px; }
+        .console:empty::after { content: 'Esperando eventos…'; color: var(--text-dim); font-size: 13px; }
+
+        /* ---------- Guía rápida ---------- */
+        .tips { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--text-dim); }
+        .tips li { padding-left: 20px; position: relative; }
+        .tips li::before { content: '→'; position: absolute; left: 0; color: var(--cta); font-weight: 800; }
+        .tips b { color: var(--text); }
+
+        /* ---------- Generador ---------- */
+        .gen { margin-top: 20px; }
+        .gen-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+        fieldset {
+            border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+            display: flex; flex-direction: column; gap: 10px; min-width: 0;
+        }
+        legend {
+            padding: 0 8px; font-size: 12px; font-weight: 800; letter-spacing: 1px;
+            text-transform: uppercase; color: var(--accent-2);
+        }
+        .field { display: flex; flex-direction: column; gap: 4px; }
+        .field label { font-size: 12px; font-weight: 600; color: var(--text-dim); }
+        .field input[type="text"], .field input[type="number"], .field select, .field textarea {
+            font-family: var(--font); font-size: 13px; color: var(--text);
+            background: rgba(255,255,255,.05); border: 1px solid var(--border);
+            border-radius: 8px; padding: 8px 10px; width: 100%;
+        }
+        .field textarea { font-family: Consolas, monospace; font-size: 12px; min-height: 64px; resize: vertical; }
+        .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+        .field input[type="color"] { width: 48px; height: 32px; padding: 2px; background: none; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+        .check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+        .check input { accent-color: var(--cta); width: 15px; height: 15px; }
+        .checks-row { display: flex; flex-wrap: wrap; gap: 10px 14px; }
+
+        .snippet-box { margin-top: 16px; }
+        .snippet-box pre {
+            background: #07070c; border: 1px solid var(--border); border-radius: 10px;
+            padding: 14px; font-family: Consolas, monospace; font-size: 12px; line-height: 1.55;
+            color: #b8f5d8; overflow-x: auto; white-space: pre;
+        }
+        .footer { text-align: center; color: var(--text-dim); font-size: 12px; margin-top: 40px; }
+        .footer a { color: var(--accent-2); }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <header class="header">
+        <div class="header__logo">⚡ SCREENLEADS</div>
+        <h1><span>SLeads VSL Player</span> — Demo &amp; Generador</h1>
+        <div class="header__sub">Autoplay silenciado · Reinicio con sonido · Resume · CTA sincronizado · Overlays de rescate · Métricas</div>
+        <div class="header__badge" id="versionBadge">v—</div>
+    </header>
+
+    <div class="main-grid">
+
+        <!-- ============ PLAYER (slplayer.js real) ============ -->
+        <section>
+            <div class="card">
+                <h2>Vista previa</h2>
+
+                <div id="preview" class="slp-player"
+                     data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+                     data-vid="demo-001"
+                     data-headline="Descubre el sistema que está cambiando las reglas del juego"
+                     data-color="#00b894"
+                     data-cta-time="20"
+                     data-cta-text="QUIERO ACCEDER AHORA →"
+                     data-cta-link="#"
+                     data-cta-bg="#e63946"
+                     data-controls="play,mute,speed,rewind,forward,time,fullscreen"
+                     data-exit="1"
+                     data-exit-after="10"
+                     data-end-title="El vídeo ha terminado"
+                     data-end-sub="Aquí iría tu última oferta o un botón para repetirlo"
+                     data-end-btn="VOLVER A VERLO"
+                     data-hooks='[{"t":8,"text":"👀 Atento: esto es clave…","d":5},{"t":30,"text":"🔥 Lo que viene te va a sorprender","d":5}]'></div>
+
+                <!-- Bloque sincronizado con el timeline (persiste entre visitas) -->
+                <section class="offer-block" style="display:none" data-slp-show="25" data-slp-vid="demo-001">
+                    <strong>🎯 Bloque sincronizado</strong> — apareció al llegar al segundo 25 del vídeo.
+                    <p>Así se desvela tu oferta/checkout justo cuando la mencionas en la VSL (atributo <code>data-slp-show</code>).</p>
+                </section>
+
+                <div class="toolbar">
+                    <button class="btn" id="btnReset">🗑 Borrar estado guardado y recargar</button>
+                    <button class="btn" id="btnSimReturn">🔁 Simular visita de vuelta (recargar)</button>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top:16px">
+                <h2>Cómo probar</h2>
+                <ul class="tips">
+                    <li><b>Play rate:</b> el vídeo arranca mudo con el overlay; el primer clic lo reinicia desde 0 con sonido.</li>
+                    <li><b>Resume:</b> activa el sonido, deja pasar 10 s y recarga la página → "Ya empezaste a ver este vídeo".</li>
+                    <li><b>CTA:</b> aparece en el segundo 20 — solo cuenta el visionado con sonido (v1.1).</li>
+                    <li><b>Sync:</b> el bloque verde de oferta se desvela en el segundo 25 y persiste al recargar.</li>
+                    <li><b>Pausa:</b> pausa después del segundo 20 → overlay de recuperación.</li>
+                    <li><b>Exit intent:</b> con 10 s vistos, saca el ratón por el borde superior de la ventana.</li>
+                    <li><b>End screen:</b> al terminar el vídeo (o salta con ⏩) → overlay final.</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- ============ CONSOLA DE EVENTOS ============ -->
+        <section class="card">
+            <h2>Consola de eventos <span style="float:right;color:var(--text-dim);font-weight:600;text-transform:none;letter-spacing:0">slp:*</span></h2>
+            <div class="console" id="console"></div>
+        </section>
+    </div>
+
+    <!-- ============ GENERADOR DE EMBEDS ============ -->
+    <section class="card gen">
+        <h2>Generador de embeds — configura y pega en tu landing</h2>
+        <div class="gen-grid">
+
+            <fieldset>
+                <legend>Básico</legend>
+                <div class="field"><label for="gSrc">URL del vídeo (.m3u8 o .mp4) *</label>
+                    <input type="text" id="gSrc" value="https://tu-cdn.com/vsl/master.m3u8"></div>
+                <div class="field"><label for="gFallback">Fallback (.mp4 si HLS falla)</label>
+                    <input type="text" id="gFallback" placeholder="https://tu-cdn.com/vsl/vsl.mp4"></div>
+                <div class="field"><label for="gVid">ID del vídeo (resume/métricas)</label>
+                    <input type="text" id="gVid" value="vsl-001"></div>
+                <div class="field"><label for="gHeadline">Headline sobre el player</label>
+                    <input type="text" id="gHeadline" placeholder="Tu titular ganador"></div>
+                <div class="field"><label for="gAspect">Aspecto</label>
+                    <select id="gAspect">
+                        <option value="16:9" selected>16:9 (horizontal)</option>
+                        <option value="9:16">9:16 (vertical)</option>
+                        <option value="1:1">1:1 (cuadrado)</option>
+                        <option value="4:3">4:3</option>
+                    </select></div>
+                <div class="field"><label for="gColor">Color de acento</label>
+                    <input type="color" id="gColor" value="#2ecc71"></div>
+            </fieldset>
+
+            <fieldset>
+                <legend>CTA</legend>
+                <div class="field"><label for="gCtaTime">Segundo de aparición (ss o mm:ss)</label>
+                    <input type="text" id="gCtaTime" value="12:30"></div>
+                <div class="field"><label for="gCtaText">Texto del botón</label>
+                    <input type="text" id="gCtaText" value="QUIERO ACCEDER AHORA →"></div>
+                <div class="field"><label for="gCtaLink">URL del checkout</label>
+                    <input type="text" id="gCtaLink" value="https://tucheckout.com/oferta"></div>
+                <div class="field"><label for="gCtaMode">Posición</label>
+                    <select id="gCtaMode">
+                        <option value="below" selected>Debajo del player</option>
+                        <option value="inside">Dentro del vídeo</option>
+                    </select></div>
+                <div class="field"><label for="gHooks">Mini-hooks (JSON: t, text, d, img)</label>
+                    <textarea id="gHooks" placeholder='[{"t":30,"text":"⚠️ Atento…","d":6}]'></textarea></div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Retención</legend>
+                <div class="field"><label for="gTurbo">Turbo (velocidad base)</label>
+                    <input type="number" id="gTurbo" value="1" step="0.05" min="0.5" max="2"></div>
+                <div class="field"><label for="gProgress">Barra de progreso</label>
+                    <select id="gProgress">
+                        <option value="smart" selected>Inteligente (smart)</option>
+                        <option value="real">Real</option>
+                        <option value="off">Oculta</option>
+                    </select></div>
+                <div class="field"><label for="gResume">Resume al volver</label>
+                    <select id="gResume">
+                        <option value="auto" selected>Automático</option>
+                        <option value="ask">Preguntar</option>
+                        <option value="off">Desactivado</option>
+                    </select></div>
+                <div class="field"><label>Controles visibles</label>
+                    <div class="checks-row" id="gControls">
+                        <label class="check"><input type="checkbox" value="play" checked> play</label>
+                        <label class="check"><input type="checkbox" value="mute" checked> mute</label>
+                        <label class="check"><input type="checkbox" value="speed"> speed</label>
+                        <label class="check"><input type="checkbox" value="rewind"> ±10s</label>
+                        <label class="check"><input type="checkbox" value="forward"> ⏩</label>
+                        <label class="check"><input type="checkbox" value="time"> tiempo</label>
+                        <label class="check"><input type="checkbox" value="fullscreen"> fullscreen</label>
+                    </div></div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Rescate</legend>
+                <label class="check"><input type="checkbox" id="gExit"> Exit-intent escritorio</label>
+                <label class="check"><input type="checkbox" id="gExitMobile"> Exit-intent móvil (al volver a la pestaña)</label>
+                <div class="field"><label for="gExitAfter">Segundos mínimos vistos para dispararlo</label>
+                    <input type="number" id="gExitAfter" value="60" min="0"></div>
+                <div class="field"><label for="gEndTitle">End screen: título</label>
+                    <input type="text" id="gEndTitle" placeholder="¡Última oportunidad!"></div>
+                <div class="field"><label for="gEndBtn">End screen: texto del botón</label>
+                    <input type="text" id="gEndBtn" placeholder="(por defecto usa el CTA)"></div>
+                <div class="field"><label for="gEndLink">End screen: URL del botón</label>
+                    <input type="text" id="gEndLink" placeholder="(por defecto usa el CTA)"></div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Métricas</legend>
+                <label class="check"><input type="checkbox" id="gEvents"> Disparar píxeles (fbq / gtag)</label>
+                <label class="check"><input type="checkbox" id="gConsent"> Esperar consentimiento GDPR</label>
+                <div class="field"><label for="gTrackUrl">Endpoint de métricas (data-track-url)</label>
+                    <input type="text" id="gTrackUrl" placeholder="https://metrics.tudominio.com/ingest"></div>
+                <div class="field"><label for="gThumb">Miniatura (data-thumb)</label>
+                    <input type="text" id="gThumb" placeholder="https://tu-cdn.com/thumb.jpg"></div>
+            </fieldset>
+        </div>
+
+        <div class="toolbar">
+            <button class="btn btn--primary" id="btnCopy">📋 Copiar snippet</button>
+            <button class="btn" id="btnApply">▶ Aplicar a la vista previa</button>
+        </div>
+
+        <div class="snippet-box">
+            <pre id="snippet"></pre>
+        </div>
+    </section>
+
+    <footer class="footer">
+        SLeads VSL Player · demo local — siguiente paso: <b>Fase 2</b> (CDN de vídeo HLS) y <b>Fase 3</b> (panel de métricas).<br>
+        La demo usa un vídeo de muestra público (Big Buck Bunny). El estado de resume se guarda por <code>data-vid</code>.
+    </footer>
+</div>
+
+<!-- Player real -->
+<script src="slplayer.js"></script>
+
+<script>
+(function () {
+    'use strict';
+
+    /* ================= Consola de eventos ================= */
+    var EVENTS = ['impression', 'autoplay', 'bigplay_shown', 'unmute', 'restart', 'resume',
+                  'play', 'pause', 'milestone', 'cta_view', 'cta_click', 'element_shown',
+                  'exit_shown', 'speed', 'ended', 'replay', 'error'];
+    var CLS = {
+        cta_view: 'evt--conv', cta_click: 'evt--conv', unmute: 'evt--conv',
+        milestone: 'evt--mile', element_shown: 'evt--mile',
+        error: 'evt--error'
+    };
+    var consoleEl = document.getElementById('console');
+
+    function fmtClock(d) {
+        function p(n) { return (n < 10 ? '0' : '') + n; }
+        return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+    }
+
+    function logEvent(name, detail) {
+        var row = document.createElement('div');
+        row.className = 'evt ' + (CLS[name] || '');
+        var d = {};
+        for (var k in detail) { if (k !== 'vid') { d[k] = detail[k]; } }
+        var json = '';
+        try { json = JSON.stringify(d); } catch (e) {}
+        row.innerHTML = '<span class="evt__name"></span><span class="evt__at"></span><span class="evt__detail"></span>';
+        row.querySelector('.evt__name').textContent = name;
+        row.querySelector('.evt__at').textContent = fmtClock(new Date());
+        row.querySelector('.evt__detail').textContent = json === '{}' ? '' : json;
+        consoleEl.insertBefore(row, consoleEl.firstChild);
+        while (consoleEl.children.length > 80) { consoleEl.removeChild(consoleEl.lastChild); }
+    }
+
+    function logSep(text) {
+        var row = document.createElement('div');
+        row.className = 'evt evt--sep';
+        row.textContent = text;
+        consoleEl.insertBefore(row, consoleEl.firstChild);
+    }
+
+    EVENTS.forEach(function (name) {
+        document.addEventListener('slp:' + name, function (e) { logEvent(name, e.detail || {}); });
+    });
+
+    /* ================= Botones de estado ================= */
+    document.getElementById('btnReset').addEventListener('click', function () {
+        var p = SLPlayer.get('#preview');
+        if (p) { p.reset(); }
+        location.reload();
+    });
+    document.getElementById('btnSimReturn').addEventListener('click', function () {
+        location.reload();
+    });
+
+    /* ================= Generador de embeds ================= */
+    var $ = function (id) { return document.getElementById(id); };
+    var MANAGED = ['data-src', 'data-src-fallback', 'data-vid', 'data-headline', 'data-aspect',
+                   'data-color', 'data-cta-time', 'data-cta-text', 'data-cta-link', 'data-cta-mode',
+                   'data-turbo', 'data-progress', 'data-resume', 'data-controls', 'data-exit',
+                   'data-exit-mobile', 'data-exit-after', 'data-end-title', 'data-end-sub',
+                   'data-end-btn', 'data-end-link', 'data-events', 'data-consent',
+                   'data-track-url', 'data-thumb', 'data-hooks'];
+
+    function kebab(key) {
+        return key.replace(/[A-Z]/g, function (m) { return '-' + m.toLowerCase(); });
+    }
+
+    // Devuelve las opciones marcadas (solo valores no vacíos / no por defecto)
+    function readOptions() {
+        var o = {};
+        var src = $('gSrc').value.trim();
+        if (src) { o.src = src; }
+        var fb = $('gFallback').value.trim(); if (fb) { o.srcFallback = fb; }
+        var vid = $('gVid').value.trim(); if (vid) { o.vid = vid; }
+        var hl = $('gHeadline').value.trim(); if (hl) { o.headline = hl; }
+        if ($('gAspect').value !== '16:9') { o.aspect = $('gAspect').value; }
+        if ($('gColor').value.toLowerCase() !== '#2ecc71') { o.color = $('gColor').value; }
+
+        var ct = $('gCtaTime').value.trim();
+        if (ct) {
+            o.ctaTime = ct;
+            var ctxt = $('gCtaText').value.trim(); if (ctxt) { o.ctaText = ctxt; }
+            var clink = $('gCtaLink').value.trim(); if (clink) { o.ctaLink = clink; }
+            if ($('gCtaMode').value !== 'below') { o.ctaMode = $('gCtaMode').value; }
+        }
+        var hooks = $('gHooks').value.trim();
+        if (hooks) {
+            try { JSON.parse(hooks); o.hooks = hooks; }
+            catch (e) { /* JSON inválido: se ignora */ }
+        }
+
+        var turbo = parseFloat($('gTurbo').value);
+        if (turbo && turbo !== 1) { o.turbo = String(turbo); }
+        if ($('gProgress').value !== 'smart') { o.progress = $('gProgress').value; }
+        if ($('gResume').value !== 'auto') { o.resume = $('gResume').value; }
+
+        var ctrls = [];
+        $('gControls').querySelectorAll('input:checked').forEach(function (c) { ctrls.push(c.value); });
+        if (ctrls.join(',') !== 'play,mute') { o.controls = ctrls.join(','); }
+
+        if ($('gExit').checked) { o.exit = '1'; }
+        if ($('gExitMobile').checked) { o.exitMobile = '1'; }
+        if (($('gExit').checked || $('gExitMobile').checked) && $('gExitAfter').value !== '60') {
+            o.exitAfter = $('gExitAfter').value;
+        }
+        var et = $('gEndTitle').value.trim(); if (et) { o.endTitle = et; }
+        var eb = $('gEndBtn').value.trim(); if (eb) { o.endBtn = eb; }
+        var elk = $('gEndLink').value.trim(); if (elk) { o.endLink = elk; }
+
+        if ($('gEvents').checked) { o.events = '1'; }
+        if ($('gConsent').checked) { o.consent = '1'; }
+        var tu = $('gTrackUrl').value.trim(); if (tu) { o.trackUrl = tu; }
+        var th = $('gThumb').value.trim(); if (th) { o.thumb = th; }
+        return o;
+    }
+
+    function buildSnippet(o) {
+        var lines = ['<div class="slp-player"'];
+        var keys = Object.keys(o);
+        keys.forEach(function (k, i) {
+            var val = String(o[k]);
+            var quote = val.indexOf('"') !== -1 ? "'" : '"';   // hooks JSON lleva comillas dobles
+            lines.push('     data-' + kebab(k) + '=' + quote + val + quote + (i === keys.length - 1 ? '></div>' : ''));
+        });
+        if (keys.length === 0) { lines[0] += '></div>'; }
+        lines.push('<script src="https://TU-CDN.com/slplayer.js" async><\/script>');
+        return lines.join('\n');
+    }
+
+    function refreshSnippet() {
+        var snippet = buildSnippet(readOptions());
+        document.getElementById('snippet').textContent = snippet;
+        return snippet;
+    }
+
+    // Regenerar en vivo al tocar cualquier campo
+    document.querySelectorAll('.gen input, .gen select, .gen textarea').forEach(function (n) {
+        n.addEventListener('input', refreshSnippet);
+        n.addEventListener('change', refreshSnippet);
+    });
+    refreshSnippet();
+
+    document.getElementById('btnCopy').addEventListener('click', function () {
+        var text = refreshSnippet();
+        function done() {
+            var b = document.getElementById('btnCopy');
+            var old = b.textContent;
+            b.textContent = '✅ Copiado';
+            setTimeout(function () { b.textContent = old; }, 1500);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+        } else { fallbackCopy(text); done(); }
+    });
+
+    function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+    }
+
+    document.getElementById('btnApply').addEventListener('click', function () {
+        var opts = readOptions();
+        if (!opts.src) { alert('Falta la URL del vídeo (data-src)'); return; }
+        var node = document.getElementById('preview');
+        var inst = SLPlayer.get(node);
+        if (inst) { inst.destroy(); }
+        MANAGED.forEach(function (a) { node.removeAttribute(a); });
+        SLPlayer.create(node, opts);
+        logSep('— player recreado con la nueva configuración —');
+        refreshSnippet();
+    });
+
+    /* ================= Versión ================= */
+    function setVersion() {
+        if (window.SLPlayer && SLPlayer.version) {
+            document.getElementById('versionBadge').textContent = 'slplayer.js v' + SLPlayer.version;
+        } else {
+            setTimeout(setVersion, 200);
+        }
+    }
+    setVersion();
+})();
+</script>
+</body>
+</html>

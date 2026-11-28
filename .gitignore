@@ -1,0 +1,16 @@
+# Secretos — nunca al repo
+.env
+.env.local
+.env.*.local
+
+# Dependencias / builds
+node_modules/
+.next/
+dist/
+build/
+out/
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log
